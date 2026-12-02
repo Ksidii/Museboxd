@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function ChartsPage() {
+export default function NetworkChartsPage() {
   return (
     <div className="w-full flex flex-col items-center justify-center min-h-[70vh] px-4">
       <div className="flex flex-col items-center border-2 border-effect/50 bg-black p-12 md:p-20 relative">

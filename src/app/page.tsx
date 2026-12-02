@@ -1,52 +1,74 @@
 import Image from "next/image";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
+export const revalidate = 300; // 5 minutes 
+
+interface DeezerChartAlbum {
+  id: number;
+  title: string;
+  cover_xl: string;
+  cover_medium: string;
+}
+
+interface HomeReview {
+  id: string;
+  item_id: string;
+  item_type: "song" | "album";
+  rating: number;
+  review_text: string | null
+  item_title: string;
+  item_artist: string;
+  item_cover: string | null;
+  item_album: string | null;
+  profiles: {
+    username: string;
+    avatar_url: string | null;
+  } | null;
+}
 // ==========================================
 // 1. DEEZER API
 // ==========================================
 async function getDeezerNewReleases() {
-  try {
-    // API Deezera jest otwarte, pobieramy aktualne top albumy
-    // Dodajemy revalidate, by Next.js odświeżał listę co godzinę (3600 sekund)
     const response = await fetch('https://api.deezer.com/chart/0/albums', {
       next: { revalidate: 3600 } 
     });
 
-    if (!response.ok) {
-       console.error("Błąd pobierania danych z Deezera");
-       return [];
-    }
+    if (!response.ok) return [];
 
-    const data = await response.json();
-
-    // Formatujemy dane i bierzemy tylko 6 pierwszych wyników
-    // Od razu definiujemy typy, żeby TypeScript (ESLint) nie krzyczał o błąd 'any'
-    return data.data.slice(0, 6).map((album: { id: number; title: string; cover_xl: string; cover_medium: string }) => ({
+    const payload = await response.json();
+    return (payload.data as DeezerChartAlbum[]).slice(0, 6).map(album => ({
       id: album.id.toString(),
       title: album.title,
-      coverUrl: album.cover_xl || album.cover_medium, 
+      coverUrl: album.cover_xl || album.cover_medium,
     }));
-  } catch (error) {
-    console.error("Błąd połączenia z Deezerem:", error);
-    return [];
-  }
+}
+
+async function getLatestReviews(reviewType: "song" | "album"): Promise<HomeReview[]> {
+  const { data: reviews } = await supabase
+    .from("reviews")
+    .select(`
+      id,
+      item_id,
+      item_type,
+      rating,
+      review_text,
+      item_title,
+      item_artist,
+      item_cover,
+      item_album,
+      profiles (username, avatar_url)`
+    )
+    .eq("item_type", reviewType)
+    .order("created_at", { ascending: false })
+    .limit(3);
+
+    return (reviews as unknown as HomeReview[]) ?? [];
 }
 
 // ==========================================
-// 2. DANE TESTOWE (MOCK DATA - reszta strony)
+// 2. MOCK DATA
 // ==========================================
-const songReviews = [
-  { id: 1, title: "Can You Feel My Heart", album: "Sempiternal", artist: "Bring Me The Horizon", quote: "This song is amazing!", user: "User 123", rating: 5, coverUrl: "/sempiternal.jpg", avatarUrl: "/avatar.jpg" },
-  { id: 2, title: "MANTRA", album: "amo", artist: "Bring Me The Horizon", quote: "This song is catchy but idk...", user: "User 123", rating: 3, coverUrl: "/amo.jpg", avatarUrl: "/avatar.jpg" },
-  { id: 3, title: "Innervision", album: "Steal This Album", artist: "System of a Down", quote: "This song is amazing!", user: "User 123", rating: 5, coverUrl: "/steal-this-album.jpg", avatarUrl: "/avatar.jpg" },
-];
-
-const albumReviews = [
-  { id: 1, title: "Sempiternal", artist: "Bring Me The Horizon", quote: "This album changed my life!", user: "User 123", rating: 6, coverUrl: "/sempiternal.jpg", avatarUrl: "/avatar.jpg" },
-  { id: 2, title: "AM", artist: "Arctic Monkeys", quote: "This album is amazing!", user: "User 123", rating: 4, coverUrl: "/am.jpg", avatarUrl: "/avatar.jpg" },
-  { id: 3, title: "In Rainbows", artist: "Radiohead", quote: "WOW! A masterpiece.", user: "User 123", rating: 6, coverUrl: "/in-rainbows.jpg", avatarUrl: "/avatar.jpg" },
-];
-
 const recentNews = [
   { id: 1, title: "Lorem Ipsum", excerpt: "Lorem Ipsum has been the industry's standard dummy text", coverUrl: "/hero-image.jpg" },
   { id: 2, title: "Lorem Ipsum", excerpt: "Lorem Ipsum has been the industry's standard dummy text", coverUrl: "/hero-image.jpg" },
@@ -66,7 +88,7 @@ const featureTexts = [
 const StarRating = ({ rating }: { rating: number }) => {
   return (
     <div className="flex gap-1 text-effect">
-      {[...Array(6)].map((_, i) => (
+      {[...Array(5)].map((_, i) => (
         <svg 
           key={i} 
           xmlns="http://www.w3.org/2000/svg" 
@@ -86,16 +108,18 @@ const StarRating = ({ rating }: { rating: number }) => {
 };
 
 // ==========================================
-// 4. GŁÓWNA STRONA (Async)
+// 4. STRONA GŁÓWNA
 // ==========================================
 export default async function Home() {
-  // Wywołujemy funkcję z Deezera
-  const newReleasesAlbums = await getDeezerNewReleases();
+  const [newReleasesAlbums, latestSongReviews, latestAlbumReviews] = await Promise.all([
+    getDeezerNewReleases(),
+    getLatestReviews("song"),
+    getLatestReviews("album"),
+  ]);
 
   return (
     <div className="w-full flex flex-col items-center pt-17 pb-17 px-4 gap-17">
-      
-      {/* --- SEKCJA 1: HERO --- */}
+      {/* --- SEKCJA 1: START --- */}
       <section className="flex flex-col items-center w-full max-w-266.25">
         <div className="relative w-full h-150 rounded-[65px] overflow-hidden mb-8">
           <Image src="/hero-image.jpg" alt="Hero" fill priority className="object-cover" />
@@ -143,7 +167,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* --- SEKCJA 3: NEW RELEASES (Dane z Deezera) --- */}
+      {/* --- SEKCJA 3: NEW RELEASES --- */}
       <section className="flex flex-col w-full max-w-266.25">
         <div className="w-full mb-6">
           <h2 className="font-orbitron font-bold text-[20px] text-text uppercase mb-1">NEW RELEASES</h2>
@@ -156,22 +180,21 @@ export default async function Home() {
           <div className="flex justify-between w-full mb-5.5 gap-4 overflow-x-auto pb-4">
             {/* Tutaj też mamy piękny, czysty typ zamiast 'any' */}
             {newReleasesAlbums.map((album: { id: string; title: string; coverUrl: string }) => (
-              <div key={album.id} className="flex flex-col w-37.5 shrink-0">
+              <Link key={album.id} href={`/albums/${album.id}`} className="flex flex-col w-37.5 shrink-0 group">
                 <div className="relative w-37.5 h-37.5 border border-effect mb-2">
-                  {/* Używamy unoptimized, ponieważ obrazki z zewnętrznych API czasem sprawiają problemy przy formatowaniu Next.js w trybie deweloperskim */}
                   <Image 
                     src={album.coverUrl} 
                     alt={album.title} 
                     fill 
                     unoptimized
                     sizes="(max-width: 150px) 100vw, 150px"
-                    className="object-cover" 
+                    className="object-cover group-hover:scale-105 transition-transform" 
                   />
                 </div>
                 <h3 className="font-orbit text-text text-[16px] text-center leading-tight line-clamp-2">
                   {album.title}
                 </h3>
-              </div>
+              </Link>
             ))}
           </div>
         )}
@@ -195,40 +218,50 @@ export default async function Home() {
             </div>
 
             <div className="flex flex-col gap-4">
-              {songReviews.map((review) => (
-                <div key={review.id} className="w-full h-30 bg-text text-brand relative border border-effect">
-                  
-                  <div className="absolute top-2 left-2 w-15 h-15 border border-brand/20">
-                    <Image src={review.coverUrl} alt={review.title} fill className="object-cover" />
-                  </div>
-                  
-                  <h3 className="absolute top-2 left-19 font-orbitron font-bold text-[16px] underline decoration-brand underline-offset-2 truncate pr-2">
-                    {review.title}
-                  </h3>
-                  <p className="absolute top-7 left-19 font-orbit text-[14px]">
-                    from {review.album}
-                  </p>
-                  
-                  <p className="absolute top-2 right-3 font-orbit text-[12px]">
-                    by {review.artist}
-                  </p>
-                  
-                  <p className="absolute top-16 left-0 w-full text-center font-orbitron text-[18px]">
-                    &ldquo;{review.quote}&rdquo;
-                  </p>
+              {latestSongReviews.length > 0 ? (
+                latestSongReviews.map((review) => {
+                  const authorName = review.profiles?.username || "Anonymous";
+                  return (
+                    <div key={review.id} className="w-full h-30 bg-text text-brand relative border border-effect">
+                      <Link href={`/songs/${review.item_id}`} className="absolute top-2 left-2 w-15 h-15 border border-brand/20">
+                        <Image src={review.item_cover || "/avatar.jpg"} alt={review.item_title} fill className="object-cover" />
+                      </Link>
+                   
+                      <Link href={`/songs/${review.item_id}`} 
+                      className="absolute top-2 left-19 font-orbitron font-bold text-[16px] underline decoration-brand underline-offset-2 truncate hover:text-mark">
+                        {review.item_title}
+                      </Link>
+                      {review.item_album && (
+                        <p className="absolute top-7 left-19 max-w-[55%] font-orbit text-[14px] truncate">
+                          from {review.item_album}
+                        </p>
+                      )}
+                      <p className="absolute top-2 right-3 font-orbit text-[12px]">
+                        by {review.item_artist}
+                      </p>
 
-                  <div className="absolute bottom-2 left-2 flex items-center gap-2">
-                    <div className="relative w-6 h-6 rounded-full overflow-hidden bg-brand">
-                       <Image src={review.avatarUrl} alt={review.user} fill className="object-cover" />
-                    </div>
-                    <span className="font-orbitron font-semibold text-[12px]">{review.user}</span>
-                  </div>
+                      {review.review_text && (
+                        <p className="absolute top-16 left-0 w-full text-center font-orbitron text-[16px] truncate">
+                          &ldquo;{review.review_text}&rdquo;
+                        </p>
+                      )}
+
+                      <Link href={`/profile/${authorName}`} className="absolute bottom-2 left-2 flex items-center gap-2 hover:text-mark">
+                        <div className="relative w-6 h-6 rounded-full overflow-hidden bg-brand">
+                          <Image src={review.profiles?.avatar_url || "/avatar.jpg"} alt={authorName} fill className="object-cover" />
+                        </div>
+                        <span className="font-orbitron font-semibold text-[12px]">{authorName}</span>
+                      </Link>
 
                   <div className="absolute bottom-2 right-3">
                     <StarRating rating={review.rating} />
                   </div>
                 </div>
-              ))}
+              );
+            })
+          ) : (
+            <p className="font-orbit text-text text-center my-10">No song reviews yet. Be the first to add one!</p>
+          )}
             </div>
           </div>
 
@@ -241,40 +274,48 @@ export default async function Home() {
             </div>
 
             <div className="flex flex-col gap-4">
-              {albumReviews.map((review) => (
-                <div key={review.id} className="w-full h-30 bg-text text-brand relative border border-effect">
+              {latestAlbumReviews.length > 0 ? (
+                latestAlbumReviews.map((review) => {
+                  const authorName = review.profiles?.username || "Anonymous";
+                  return (
+                    <div key={review.id} className="w-full h-30 bg-text text-brand relative border border-effect">
+                      <Link href={`/albums/${review.item_id}`} className="absolute top-2 left-2 w-15 h-15 border border-brand/20">
+                        <Image src={review.item_cover || "/avatar.jpg"} alt={review.item_title} fill className="object-cover" />
+                      </Link>
+                      <Link href={`/albums/${review.item_id}`} 
+                      className="absolute top-2 left-19 font-orbitron font-bold text-[16px] underline decoration-brand underline-offset-2 truncate hover:text-mark">
+                        {review.item_title}
+                      </Link>
+                      <p className="absolute top-7 left-19 max-w-[55%] font-orbit text-[14px] truncate">
+                        by {review.item_artist}
+                      </p>
                   
-                  <div className="absolute top-2 left-2 w-15 h-15 border border-brand/20">
-                    <Image src={review.coverUrl} alt={review.title} fill className="object-cover" />
-                  </div>
-                  
-                  <h3 className="absolute top-2 left-19 font-orbitron font-bold text-[16px] underline decoration-brand underline-offset-2 truncate pr-2">
-                    {review.title}
-                  </h3>
-                  <p className="absolute top-7 left-19 font-orbit text-[14px]">
-                    by {review.artist}
-                  </p>
-                  
-                  <p className="absolute top-16 left-0 w-full text-center font-orbitron text-[18px]">
-                    &ldquo;{review.quote}&rdquo;
-                  </p>
+                      {review.review_text && (
+                        <p className="absolute top-16 left-0 w-full text-center font-orbitron text-[16px] truncate">
+                          &ldquo;{review.review_text}&rdquo;
+                        </p>
+                      )}
 
-                  <div className="absolute bottom-2 left-2 flex items-center gap-2">
-                    <div className="relative w-6 h-6 rounded-full overflow-hidden bg-brand">
-                       <Image src={review.avatarUrl} alt={review.user} fill className="object-cover" />
-                    </div>
-                    <span className="font-orbitron font-semibold text-[12px]">{review.user}</span>
-                  </div>
+                      <Link href={`/profile/${authorName}`} className="absolute bottom-2 left-2 flex items-center gap-2 hover:text-mark">
+                        <div className="relative w-6 h-6 rounded-full overflow-hidden bg-brand">
+                          <Image src={review.profiles?.avatar_url || "/avatar.jpg"} alt={authorName} fill className="object-cover" />
+                        </div>
+                        <span className="font-orbitron font-semibold text-[12px]">{authorName}</span>
+                      </Link>
 
                   <div className="absolute bottom-2 right-3">
                     <StarRating rating={review.rating} />
                   </div>
                 </div>
-              ))}
+              );
+            })
+          ) : (
+            <p className="font-orbit text-text text-center my-10">No album reviews yet. Be the first to add one!</p>
+          )}
             </div>
-          </div>
-
+          </div>    
         </div>
+
 
         <div className="w-full text-center mt-2">
           <p className="font-orbit text-[16px] text-text">

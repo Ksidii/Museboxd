@@ -60,7 +60,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* === PRAWA STRONA GÓRNEGO RZĘDU (Zalogowany / Niezalogowany) === */}
+          {/* Zalogowany / Niezalogowany) */}
           <div className="flex items-center">
             {user ? (
               <div className="relative">
@@ -94,7 +94,7 @@ export default function Navbar() {
                   </svg>
                 </button>
 
-                {/* Rozwijane menu (Dropdown) dopasowane do Twoich kolorów */}
+                {/* Dropdown menu */}
                 {isDropdownOpen && (
                   <div className="absolute right-0 top-full mt-4 w-48 bg-black border border-effect/50 rounded-sm overflow-hidden flex flex-col shadow-lg z-50">
                     <Link 
@@ -141,7 +141,7 @@ export default function Navbar() {
           <Link href="/songs" className="hover:text-effect transition-colors">SONGS</Link>
           <Link href="/albums" className="hover:text-effect transition-colors">ALBUMS</Link>
           <Link href="/artists" className="hover:text-effect transition-colors">ARTISTS</Link>
-          <Link href="/charts" className="hover:text-effect transition-colors">CHARTS</Link>
+          <Link href="/network" className="hover:text-effect transition-colors">NETWORK</Link>
         </nav>
 
       </div>
