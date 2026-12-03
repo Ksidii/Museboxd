@@ -63,21 +63,20 @@ export default function ProfilePage() {
     fetchProfileData();
   }, []);
 
-  // Rozdzielamy recenzje
   const songReviews = reviews.filter((r) => r.item_type === "song");
   const albumReviews = reviews.filter((r) => r.item_type === "album");
 
-  // 1. TOP ALBUMS (sortowanie od najwyższej oceny, max 5)
+  // 1. TOP ALBUMS
   const topAlbums = [...albumReviews]
     .sort((a, b) => b.rating - a.rating)
     .slice(0, 5);
 
-  // 2. TOP TRACKS (sortowanie od najwyższej oceny, max 5)
+  // 2. TOP TRACKS
   const topTracks = [...songReviews]
     .sort((a, b) => b.rating - a.rating)
     .slice(0, 10);
 
-  // 3. TOP ARTISTS (na podstawie pozytywnych ocen >= 4 z piosenek i albumów)
+  // 3. TOP ARTISTS
   const artistStats = reviews
     .filter((r) => r.rating >= 4)
     .reduce<Record<string, { name: string; count: number; totalScore: number; cover: string }>>(
