@@ -46,7 +46,7 @@ async function getDeezerNewReleases() {
 }
 
 async function getLatestReviews(reviewType: "song" | "album"): Promise<HomeReview[]> {
-  const { data: reviews } = await supabase
+  const { data: reviews, error } = await supabase
     .from("reviews")
     .select(`
       id,
@@ -63,6 +63,8 @@ async function getLatestReviews(reviewType: "song" | "album"): Promise<HomeRevie
     .eq("item_type", reviewType)
     .order("created_at", { ascending: false })
     .limit(3);
+
+    if (error) console.error("Latest reviews error:", error);
 
     return (reviews as unknown as HomeReview[]) ?? [];
 }
@@ -153,18 +155,17 @@ export default async function Home() {
         {newReleasesAlbums.length === 0 ? (
           <p className="font-orbit text-text text-center my-10">Brak nowych wydań. Sprawdź połączenie z API.</p>
         ) : (
-          <div className="flex justify-between w-full mb-5.5 gap-4 overflow-x-auto pb-4">
-            {/* Tutaj też mamy piękny, czysty typ zamiast 'any' */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 w-full mb-5.5">
             {newReleasesAlbums.map((album: { id: string; title: string; coverUrl: string }) => (
-              <Link key={album.id} href={`/albums/${album.id}`} className="flex flex-col w-37.5 shrink-0 group">
-                <div className="relative w-37.5 h-37.5 border border-effect mb-2">
+              <Link key={album.id} href={`/albums/${album.id}`} className="flex flex-col group">
+                <div className="relative w-full aspect-square border border-effect/50 group-hover:border-effect group-hover:shadow-md group-hover:shadow-effect/40 transition-all mb-2 overflow-hidden">
                   <Image 
                     src={album.coverUrl} 
                     alt={album.title} 
                     fill 
                     unoptimized
                     sizes="(max-width: 150px) 100vw, 150px"
-                    className="object-cover group-hover:scale-105 transition-transform" 
+                    className="object-cover" 
                   />
                 </div>
                 <h3 className="font-orbit text-text text-[16px] text-center leading-tight line-clamp-2">
