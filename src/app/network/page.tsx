@@ -41,18 +41,19 @@ interface RecommendedAlbum {
   cover: string;
 }
 
-interface RecommendedTrack {
-  id: string;
+interface RecommendationSeed {
   title: string;
   artist: string;
-  album: string;
-  cover: string;
+}
+
+interface RecommendationContext {
+  topAlbums: RecommendationSeed[];
+  topTracks: RecommendationSeed[];
 }
 
 interface RecommendationsPayload {
   artists: RecommendedArtist[];
   albums: RecommendedAlbum[];
-  tracks: RecommendedTrack[];
 }
 
 type NetworkTab = "feed" | "recommendations";
@@ -66,6 +67,10 @@ export default function NetworkPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [recContext, setRecContext] = useState<RecommendationContext>({
+  topAlbums: [],
+  topTracks: [],
+});
 
   useEffect(() => {
     async function loadNetwork() {
@@ -125,16 +130,29 @@ export default function NetworkPage() {
 
     const { data: userReviews } = await supabase
       .from("reviews")
-      .select("item_id, item_artist, rating")
-      .eq("user_id", currentUserId);
+      .select("item_id, item_type, item_title, item_artist, rating")
+      .eq("user_id", currentUserId)
+      .order("rating", { ascending: false });
 
     const reviewsList = userReviews ?? [];
-    const artistScores = reviewsList
-      .filter((review) => review.rating >= 4)
-      .reduce<Record<string, number>>((acc, review) => {
-        acc[review.item_artist] = (acc[review.item_artist] ?? 0) + review.rating;
-        return acc;
-      }, {});
+    const highRated = reviewsList.filter((review) => review.rating >= 4);
+
+    const topAlbums = highRated
+      .filter((review) => review.item_type === "album")
+      .slice(0, 3)
+      .map((review) => ({ title: review.item_title, artist: review.item_artist }));
+
+    const topTracks = highRated
+      .filter((review) => review.item_type === "song")
+      .slice(0, 2)
+      .map((review) => ({ title: review.item_title, artist: review.item_artist }));
+
+    setRecContext({ topAlbums, topTracks });
+
+    const artistScores = highRated.reduce<Record<string, number>>((acc, review) => {
+      acc[review.item_artist] = (acc[review.item_artist] ?? 0) + review.rating;
+      return acc;
+    }, {});
 
     const topArtists = Object.entries(artistScores)
       .sort((a, b) => b[1] - a[1])
@@ -142,7 +160,7 @@ export default function NetworkPage() {
       .map(([artistName]) => artistName);
 
     if (topArtists.length === 0) {
-      setRecommendations({ artists: [], albums: [], tracks: [] });
+      setRecommendations({ artists: [], albums: [] });
       setLoadingRecs(false);
       return;
     }
@@ -179,11 +197,17 @@ export default function NetworkPage() {
 
   if (!currentUserId) {
     return (
-      <div className="flex flex-col justify-center items-center gap-4 h-[60vh]">
-        <p className="font-orbit text-[16px] text-text/70">You must be logged in to view your network.</p>
-        <Link href="/login" className="px-6 py-3 bg-mark hover:bg-effect text-white font-orbitron font-bold text-[14px] uppercase rounded-sm">
-          Log In
-        </Link>
+      <div className="flex flex-col justify-center items-center h-[60vh] px-4 text-center">
+        <p className="font-orbit text-[18px] text-text">
+          <Link href="/register" className="underline underline-offset-4 hover:text-effect transition-colors">
+            Sign in
+          </Link>
+          {" / "}
+          <Link href="/login" className="underline underline-offset-4 hover:text-effect transition-colors">
+            Log in
+          </Link>
+          {" "}to start expanding your network.
+        </p>
       </div>
     );
   }
@@ -191,8 +215,7 @@ export default function NetworkPage() {
   const hasAnyRecommendations =
     recommendations &&
     (recommendations.artists.length > 0 ||
-      recommendations.albums.length > 0 ||
-      recommendations.tracks.length > 0);
+      recommendations.albums.length > 0);
 
   return (
     <div className="w-full flex flex-col items-center pt-10 pb-20 px-4 min-h-screen">
@@ -308,7 +331,7 @@ export default function NetworkPage() {
           </div>
         )}
 
-        {activeTab === "recommendations" && (
+       {activeTab === "recommendations" && (
           <div className="flex flex-col gap-10">
             {loadingRecs ? (
               <p className="font-orbit text-[14px] text-text/60">Finding music based on your taste...</p>
@@ -326,6 +349,34 @@ export default function NetworkPage() {
                       </h2>
                       <div className="w-full h-px bg-text/50"></div>
                     </div>
+
+                    <p className="font-orbit text-[14px] text-text/80 leading-relaxed">
+                      You gave high ratings to{" "}
+                      {recContext.topTracks.length > 0 && (
+                        <>
+                          tracks like{" "}
+                          <span className="text-effect">
+                            {recContext.topTracks
+                              .map((track) => `"${track.title}" by ${track.artist}`)
+                              .join(", ")}
+                          </span>
+                        </>
+                      )}
+                      {recContext.topTracks.length > 0 && recContext.topAlbums.length > 0 && " and "}
+                      {recContext.topAlbums.length > 0 && (
+                        <>
+                          albums like{" "}
+                          <span className="text-effect">
+                            {recContext.topAlbums
+                              .slice(0, 2)
+                              .map((album) => `"${album.title}" by ${album.artist}`)
+                              .join(", ")}
+                          </span>
+                        </>
+                      )}
+                      . Based on your taste, we suggest checking out these artists:
+                    </p>
+
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
                       {recommendations.artists.map((artist) => (
                         <Link key={artist.id} href={`/artists/${artist.id}`} className="flex flex-col group">
@@ -349,6 +400,23 @@ export default function NetworkPage() {
                       </h2>
                       <div className="w-full h-px bg-text/50"></div>
                     </div>
+
+                    <p className="font-orbit text-[14px] text-text/80 leading-relaxed">
+                      {recContext.topAlbums.length > 0 ? (
+                        <>
+                          You gave high ratings to albums like{" "}
+                          <span className="text-effect">
+                            {recContext.topAlbums
+                              .map((album) => `"${album.title}"`)
+                              .join(", ")}
+                          </span>
+                          . Based on them, we recommend checking out:
+                        </>
+                      ) : (
+                        "Based on your highest-rated artists, here are some albums you might enjoy:"
+                      )}
+                    </p>
+
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
                       {recommendations.albums.map((album) => (
                         <Link key={album.id} href={`/albums/${album.id}`} className="flex flex-col group">
@@ -361,39 +429,6 @@ export default function NetworkPage() {
                           <p className="font-orbit text-text/60 text-[12px] text-center truncate">
                             {album.artist}
                           </p>
-                        </Link>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {recommendations.tracks.length > 0 && (
-                  <section className="flex flex-col gap-4">
-                    <div>
-                      <h2 className="font-orbitron font-bold text-[16px] text-text uppercase mb-1">
-                        RECOMMENDED TRACKS
-                      </h2>
-                      <div className="w-full h-px bg-text/50"></div>
-                    </div>
-                    <div className="flex flex-col gap-2 bg-[#E5F4FA] p-4 text-brand">
-                      {recommendations.tracks.map((track, index) => (
-                        <Link
-                          key={track.id}
-                          href={`/songs/${track.id}`}
-                          className="flex justify-between items-center border-b border-brand/20 pb-2 mb-2 last:border-0 last:mb-0 last:pb-0 hover:bg-effect/10 transition-colors px-1"
-                        >
-                          <p className="font-orbitron text-[12px] truncate pr-4">
-                            <span className="font-bold">{index + 1}</span> &nbsp; {track.title}{" "}
-                            <span className="font-orbit text-[10px]">by {track.artist}</span>
-                          </p>
-                          <div className="flex items-center gap-4 shrink-0">
-                            <p className="font-orbit text-[10px] hidden sm:block truncate max-w-45">
-                              Album: <span className="font-bold">{track.album}</span>
-                            </p>
-                            <div className="relative w-6 h-6 border border-brand/50 shrink-0">
-                              <Image src={track.cover} alt={track.title} fill unoptimized className="object-cover" />
-                            </div>
-                          </div>
                         </Link>
                       ))}
                     </div>

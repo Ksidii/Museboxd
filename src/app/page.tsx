@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import StarRating from "@/components/StarRating";
+import HomeHero from "@/components/HomeHero";
 
 export const revalidate = 300; // 5 minutes 
 
@@ -98,22 +99,7 @@ export default async function Home() {
   return (
     <div className="w-full flex flex-col items-center pt-17 pb-17 px-4 gap-17">
       {/* --- SEKCJA 1: START --- */}
-      <section className="flex flex-col items-center w-full max-w-266.25">
-        <div className="relative w-full h-150 rounded-[65px] overflow-hidden mb-8">
-          <Image src="/hero-image.jpg" alt="Hero" fill priority className="object-cover" />
-          <div className="absolute inset-0 bg-linear-to-t from-brand via-brand/20 to-transparent opacity-90 pointer-events-none" />
-        </div>
-        <p className="font-orbit text-text text-[22px] md:text-[24px] text-center leading-8.75 max-w-225 mb-8">
-          Keep track of your favorite songs, albums and artists and rate them.<br />
-          Check out your friends&apos; music taste.
-        </p>
-        <Link href="/register" className="flex items-center justify-center w-73.75 h-16.75 bg-mark hover:bg-mark/80 text-white font-orbitron font-bold text-[20px] rounded-[15px] transition-all mb-4">
-          GET STARTED
-        </Link>
-        <p className="font-orbit text-text text-[16px]">
-          Join the music lovers community.
-        </p>
-      </section>
+      <HomeHero />
 
       {/* --- SEKCJA 2: WITH MUSEBOXD YOU CAN --- */}
       <section className="flex flex-col w-full max-w-266.25">
@@ -140,7 +126,7 @@ export default async function Home() {
         <div className="w-full text-center">
           <p className="font-orbit text-[16px] text-text">
             Find out what else does Museboxd have to offer... Click{" "}
-            <Link href="/features" className="underline underline-offset-4 hover:text-effect transition-colors">here</Link>.
+            <Link href="/news" className="underline underline-offset-4 hover:text-effect transition-colors">here</Link>.
           </p>
         </div>
       </section>
