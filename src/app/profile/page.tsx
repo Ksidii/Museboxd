@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import StarRating from "@/components/StarRating";
+import Contacts from "@/components/Contacts";
 
 // Interfejs recenzji z bazy danych
 interface Review {
@@ -24,6 +25,8 @@ export default function ProfilePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [username, setUsername] = useState<string>("Loading...");
   const [joinDate, setJoinDate] = useState<string>("");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"overview" | "following" | "followers">("overview");
 
   useEffect(() => {
     async function fetchProfileData() {
@@ -31,13 +34,14 @@ export default function ProfilePage() {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (user) {
+        setUserId(user.id);
         setUsername(user.user_metadata?.username || "Unknown User");
         
-        // Formatowanie daty dołączenia (np. 28.03.2026)
+        // Formatowanie daty dołączenia
         const date = new Date(user.created_at);
         setJoinDate(`${date.getDate().toString().padStart(2, '0')}.${(date.getMonth() + 1).toString().padStart(2, '0')}.${date.getFullYear()}`);
 
-        // 2. Pobieramy recenzje z bazy
+        // 2. Pobieranie recenzji z bazy danych
         const { data: reviewsData, error } = await supabase
           .from("reviews")
           .select("*")
@@ -100,28 +104,54 @@ export default function ProfilePage() {
         {/* Banner */}
         <div className="w-full h-40 md:h-64 relative overflow-hidden">
           <Image src="/hero-image.jpg" alt="Profile Banner" fill className="object-cover" />
-          <div className="absolute inset-0 bg-brand/30"></div> {/* Lekkie przyciemnienie */}
+          <div className="absolute inset-0 bg-linear-to-t from-brand/80 via-brand/30 to-transparent" />
         </div>
         
         {/* Informacje o użytkowniku */}
-        <div className="w-full max-w-266.25 flex items-end px-4 md:px-0 -mt-12 md:-mt-16 relative z-10 mb-12">
-          <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-brand overflow-hidden relative bg-brand">
+        <div className="w-full max-w-266.25 flex items-start px-4 md:px-0 -mt-16 md:-mt-20 relative z-10 mb-10">
+          <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-brand overflow-hidden relative bg-brand shrink-0">
             <Image src="/avatar.jpg" alt="Avatar" fill className="object-cover" />
           </div>
-          <div className="ml-5 pb-2">
-            <h1 className="font-orbitron font-bold text-[24px] md:text-[32px] text-text leading-none">
-              {username}
-            </h1>
-            <p className="font-orbit text-[12px] md:text-[14px] text-text/70 mt-1">
-              Joined: {joinDate || "..."}
-            </p>
+
+          <div className="ml-5 flex flex-col grow min-w-0">
+            <div className="h-16 md:h-20 flex flex-col justify-end pb-2">
+              <h1 className="font-orbitron font-bold text-[24px] md:text-[32px] text-text leading-none">
+                {username}
+              </h1>
+              <p className="font-orbit text-[12px] md:text-[14px] text-text/80 mt-1">
+                Joined: {joinDate || "..."}
+              </p>
+            </div>
+
+            <div className="flex gap-6 pt-3 border-b border-text/20 overflow-x-auto">
+              {(
+                [
+                  { id: "overview", label: "Overview" },
+                  { id: "following", label: "Following" },
+                  { id: "followers", label: "Followers" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`pb-2 font-orbitron font-bold text-[13px] md:text-[14px] uppercase transition-colors cursor-pointer whitespace-nowrap border-b-2 focus:outline-none ${
+                    activeTab === tab.id
+                      ? "border-effect text-effect"
+                      : "border-transparent text-text/70 hover:text-text"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* === SEKCJE Z TREŚCIĄ === */}
       <div className="w-full max-w-266.25 flex flex-col gap-12 px-4 md:px-0">
-        
+        {activeTab === "overview" ? (
+          <>
         {/* RECENTLY RATED SONGS & ALBUMS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           
@@ -355,7 +385,10 @@ export default function ProfilePage() {
             More tracks...
           </Link>
         </div>
-
+          </>
+        ) : (
+          userId && <Contacts userId={userId} activeTab={activeTab} />
+        )}
       </div>
     </div>
   );

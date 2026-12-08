@@ -28,14 +28,41 @@ interface FriendReview {
   } | null;
 }
 
-type NetworkTab = "feed" | "following" | "followers";
+interface RecommendedArtist {
+  id: string;
+  name: string;
+  picture: string;
+}
+
+interface RecommendedAlbum {
+  id: string;
+  title: string;
+  artist: string;
+  cover: string;
+}
+
+interface RecommendedTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  cover: string;
+}
+
+interface RecommendationsPayload {
+  artists: RecommendedArtist[];
+  albums: RecommendedAlbum[];
+  tracks: RecommendedTrack[];
+}
+
+type NetworkTab = "feed" | "recommendations";
 
 export default function NetworkPage() {
   const [activeTab, setActiveTab] = useState<NetworkTab>("feed");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [following, setFollowing] = useState<UserSummary[]>([]);
-  const [followers, setFollowers] = useState<UserSummary[]>([]);
   const [friendReviews, setFriendReviews] = useState<FriendReview[]>([]);
+  const [recommendations, setRecommendations] = useState<RecommendationsPayload | null>(null);
+  const [loadingRecs, setLoadingRecs] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,29 +77,12 @@ export default function NetworkPage() {
 
       setCurrentUserId(user.id);
 
-      const [followingRes, followersRes] = await Promise.all([
-        supabase
+      const { data: followRows } = await supabase
         .from("follows")
-        .select("following:profiles!follows_following_id_fkey(id, username, avatar_url)")
-        .eq("follower_id", user.id),
-        supabase
-        .from("follows")
-        .select("follower:profiles!follows_follower_id_fkey(id, username, avatar_url)")
-        .eq("following_id", user.id)
-      ]);
+        .select("following_id")
+        .eq("follower_id", user.id);
 
-      const followingUsers = (followingRes.data ?? [])
-        .map((row) => (row as unknown as { following: UserSummary }).following)
-        .filter(Boolean);
-
-      const followerUsers = (followersRes.data ?? [])
-        .map((row) => (row as unknown as { follower: UserSummary }).follower)
-        .filter(Boolean);
-
-      setFollowing(followingUsers);
-      setFollowers(followerUsers);
-
-      const followingIds = followingUsers.map((u) => u.id);
+      const followingIds = (followRows ?? []).map((row) => row.following_id);
       if (followingIds.length > 0) {
         const { data: reviews } = await supabase
           .from("reviews")
@@ -109,9 +119,59 @@ export default function NetworkPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const loadRecommendations = async () => {
+    if (!currentUserId || recommendations || loadingRecs) return;
+    setLoadingRecs(true);
+
+    const { data: userReviews } = await supabase
+      .from("reviews")
+      .select("item_id, item_artist, rating")
+      .eq("user_id", currentUserId);
+
+    const reviewsList = userReviews ?? [];
+    const artistScores = reviewsList
+      .filter((review) => review.rating >= 4)
+      .reduce<Record<string, number>>((acc, review) => {
+        acc[review.item_artist] = (acc[review.item_artist] ?? 0) + review.rating;
+        return acc;
+      }, {});
+
+    const topArtists = Object.entries(artistScores)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([artistName]) => artistName);
+
+    if (topArtists.length === 0) {
+      setRecommendations({ artists: [], albums: [], tracks: [] });
+      setLoadingRecs(false);
+      return;
+    }
+
+    const reviewedIds = reviewsList.map((review) => review.item_id).join(",");
+    const params = new URLSearchParams({
+      artists: topArtists.join(","),
+      exclude: reviewedIds,
+    });
+
+    const response = await fetch(`/api/recommendations?${params.toString()}`);
+    if (response.ok) {
+      const payload = (await response.json()) as RecommendationsPayload;
+      setRecommendations(payload);
+    }
+
+    setLoadingRecs(false);
+  };
+
+  const handleTabClick = (tab: NetworkTab) => {
+    setActiveTab(tab);
+    if (tab === "recommendations") {
+      loadRecommendations();
+    }
+  };
+
   if (loading) {
     return (
-      <div className="flex justify-center flex-col gap-4 items-center h-[60vh]">
+      <div className="flex justify-center items-center h-[60vh]">
         <p className="font-orbit text-[16px] text-text/70">Loading...</p>
       </div>
     );
@@ -119,14 +179,20 @@ export default function NetworkPage() {
 
   if (!currentUserId) {
     return (
-      <div className="flex justify-center items-center h-[60vh]">
+      <div className="flex flex-col justify-center items-center gap-4 h-[60vh]">
         <p className="font-orbit text-[16px] text-text/70">You must be logged in to view your network.</p>
         <Link href="/login" className="px-6 py-3 bg-mark hover:bg-effect text-white font-orbitron font-bold text-[14px] uppercase rounded-sm">
-        Log In
+          Log In
         </Link>
       </div>
     );
   }
+
+  const hasAnyRecommendations =
+    recommendations &&
+    (recommendations.artists.length > 0 ||
+      recommendations.albums.length > 0 ||
+      recommendations.tracks.length > 0);
 
   return (
     <div className="w-full flex flex-col items-center pt-10 pb-20 px-4 min-h-screen">
@@ -156,11 +222,12 @@ export default function NetworkPage() {
                 <Link
                   key={matchedUser.id}
                   href={`/profile/${matchedUser.username}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-effect/15 transition-colors border-b border-effect/20 last:border-0">
-                    <div className="relative w-8 h-8 rounded-full overflow-hidden border border-effect/40 shrink-0">
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-effect/15 transition-colors border-b border-effect/20 last:border-0"
+                >
+                  <div className="relative w-8 h-8 rounded-full overflow-hidden border border-effect/40 shrink-0">
                     <Image src={matchedUser.avatar_url || "/avatar.jpg"} alt={matchedUser.username} fill className="object-cover" />
-                    </div>
-                    <span className="font-orbit text-[14px] text-text">{matchedUser.username}</span>
+                  </div>
+                  <span className="font-orbit text-[14px] text-text">{matchedUser.username}</span>
                 </Link>
               ))}
             </div>
@@ -168,35 +235,34 @@ export default function NetworkPage() {
         </div>
 
         <div className="flex border-b border-text/30 gap-8 overflow-x-auto">
-        {(
-          [
-            { id: "feed", label: "Friends Feed" },
-            { id: "following", label: `Following (${following.length})` },
-            { id: "followers", label: `Followers (${followers.length})` }
-          ] as const
-        ).map((tab) => (
+          {(
+            [
+              { id: "feed", label: "Friends Feed" },
+              { id: "recommendations", label: "Recommendations" },
+            ] as const
+          ).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`font-orbitron font-bold text-[14px] md:text-[16px] uppercase py-3 border-b-2 transition-colors ${
-                activeTab === tab.id 
-                ? "border-effect text-effect" 
-                : "border-transparent text-text/70 hover:text-text/90"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+              onClick={() => handleTabClick(tab.id)}
+              className={`font-orbitron font-bold text-[14px] md:text-[16px] uppercase py-3 border-b-2 transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? "border-effect text-effect"
+                  : "border-transparent text-text/70 hover:text-text/90"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-      {activeTab === "feed" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {friendReviews.length > 0 ? (
-            friendReviews.map((review) => {
-              const authorName = review.profiles?.username || "Unknown User";
-              const itemHref = review.item_type === "album" ? `/albums/${review.item_id}` : `/songs/${review.item_id}`;
-              return (
-                <div key={review.id} className="w-full bg-[#E5F4FA] text-brand relative border border-effect p-3 flex gap-3 h-28">
+        {activeTab === "feed" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {friendReviews.length > 0 ? (
+              friendReviews.map((review) => {
+                const authorName = review.profiles?.username || "Unknown User";
+                const itemHref = review.item_type === "album" ? `/albums/${review.item_id}` : `/songs/${review.item_id}`;
+                return (
+                  <div key={review.id} className="w-full bg-[#E5F4FA] text-brand relative border border-effect p-3 flex gap-3 h-28">
                     <Link href={itemHref} className="relative w-20 h-20 shrink-0 border border-brand/20">
                       <Image src={review.item_cover || "/hero-image.jpg"} alt={review.item_title} fill className="object-cover" />
                     </Link>
@@ -242,44 +308,98 @@ export default function NetworkPage() {
           </div>
         )}
 
-        {activeTab === "following" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {following.length > 0 ? (
-              following.map((followedUser) => (
-                <Link
-                  key={followedUser.id}
-                  href={`/profile/${followedUser.username}`}
-                  className="flex items-center gap-4 p-4 bg-effect/5 border border-effect/30 hover:border-effect transition-colors"
-                >
-                  <div className="relative w-12 h-12 rounded-full overflow-hidden border border-effect shrink-0">
-                    <Image src={followedUser.avatar_url || "/avatar.jpg"} alt={followedUser.username} fill className="object-cover" />
-                  </div>
-                  <span className="font-orbitron font-bold text-[15px] text-text truncate">{followedUser.username}</span>
-                </Link>
-              ))
+        {activeTab === "recommendations" && (
+          <div className="flex flex-col gap-10">
+            {loadingRecs ? (
+              <p className="font-orbit text-[14px] text-text/60">Finding music based on your taste...</p>
+            ) : !hasAnyRecommendations ? (
+              <p className="font-orbit text-[14px] text-text/60">
+                Rate some songs or albums with 4 or 5 stars first so we can generate recommendations for you.
+              </p>
             ) : (
-              <p className="font-orbit text-[14px] text-text/60">You are not following anyone yet.</p>
-            )}
-          </div>
-        )}
+              <>
+                {recommendations.artists.length > 0 && (
+                  <section className="flex flex-col gap-4">
+                    <div>
+                      <h2 className="font-orbitron font-bold text-[16px] text-text uppercase mb-1">
+                        RECOMMENDED ARTISTS
+                      </h2>
+                      <div className="w-full h-px bg-text/50"></div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                      {recommendations.artists.map((artist) => (
+                        <Link key={artist.id} href={`/artists/${artist.id}`} className="flex flex-col group">
+                          <div className="relative w-full aspect-square border border-effect/50 group-hover:border-effect group-hover:shadow-md group-hover:shadow-effect/40 transition-all mb-2 overflow-hidden">
+                            <Image src={artist.picture} alt={artist.name} fill unoptimized className="object-cover" />
+                          </div>
+                          <p className="font-orbit text-text group-hover:text-effect transition-colors text-[14px] text-center truncate">
+                            {artist.name}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
-        {activeTab === "followers" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {followers.length > 0 ? (
-              followers.map((followerUser) => (
-                <Link
-                  key={followerUser.id}
-                  href={`/profile/${followerUser.username}`}
-                  className="flex items-center gap-4 p-4 bg-effect/5 border border-effect/30 hover:border-effect transition-colors"
-                >
-                  <div className="relative w-12 h-12 rounded-full overflow-hidden border border-effect shrink-0">
-                    <Image src={followerUser.avatar_url || "/avatar.jpg"} alt={followerUser.username} fill className="object-cover" />
-                  </div>
-                  <span className="font-orbitron font-bold text-[15px] text-text truncate">{followerUser.username}</span>
-                </Link>
-              ))
-            ) : (
-              <p className="font-orbit text-[14px] text-text/60">No followers yet.</p>
+                {recommendations.albums.length > 0 && (
+                  <section className="flex flex-col gap-4">
+                    <div>
+                      <h2 className="font-orbitron font-bold text-[16px] text-text uppercase mb-1">
+                        RECOMMENDED ALBUMS
+                      </h2>
+                      <div className="w-full h-px bg-text/50"></div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                      {recommendations.albums.map((album) => (
+                        <Link key={album.id} href={`/albums/${album.id}`} className="flex flex-col group">
+                          <div className="relative w-full aspect-square border border-effect/50 group-hover:border-effect group-hover:shadow-md group-hover:shadow-effect/40 transition-all mb-2 overflow-hidden">
+                            <Image src={album.cover} alt={album.title} fill unoptimized className="object-cover" />
+                          </div>
+                          <p className="font-orbit text-text group-hover:text-effect transition-colors text-[14px] text-center line-clamp-1">
+                            {album.title}
+                          </p>
+                          <p className="font-orbit text-text/60 text-[12px] text-center truncate">
+                            {album.artist}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {recommendations.tracks.length > 0 && (
+                  <section className="flex flex-col gap-4">
+                    <div>
+                      <h2 className="font-orbitron font-bold text-[16px] text-text uppercase mb-1">
+                        RECOMMENDED TRACKS
+                      </h2>
+                      <div className="w-full h-px bg-text/50"></div>
+                    </div>
+                    <div className="flex flex-col gap-2 bg-[#E5F4FA] p-4 text-brand">
+                      {recommendations.tracks.map((track, index) => (
+                        <Link
+                          key={track.id}
+                          href={`/songs/${track.id}`}
+                          className="flex justify-between items-center border-b border-brand/20 pb-2 mb-2 last:border-0 last:mb-0 last:pb-0 hover:bg-effect/10 transition-colors px-1"
+                        >
+                          <p className="font-orbitron text-[12px] truncate pr-4">
+                            <span className="font-bold">{index + 1}</span> &nbsp; {track.title}{" "}
+                            <span className="font-orbit text-[10px]">by {track.artist}</span>
+                          </p>
+                          <div className="flex items-center gap-4 shrink-0">
+                            <p className="font-orbit text-[10px] hidden sm:block truncate max-w-45">
+                              Album: <span className="font-bold">{track.album}</span>
+                            </p>
+                            <div className="relative w-6 h-6 border border-brand/50 shrink-0">
+                              <Image src={track.cover} alt={track.title} fill unoptimized className="object-cover" />
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
             )}
           </div>
         )}
