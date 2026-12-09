@@ -26,11 +26,13 @@ export default function ProfilePage() {
   const [username, setUsername] = useState<string>("Loading...");
   const [joinDate, setJoinDate] = useState<string>("");
   const [userId, setUserId] = useState<string | null>(null);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [activeTab, setActiveTab] = useState<"overview" | "following" | "followers">("overview");
 
   useEffect(() => {
     async function fetchProfileData() {
-      // 1. Pobieramy użytkownika
+      // 1. Pobieranie użytkownika
       const { data: { user } } = await supabase.auth.getUser();
       
       if (user) {
@@ -42,15 +44,27 @@ export default function ProfilePage() {
         setJoinDate(`${date.getDate().toString().padStart(2, '0')}.${(date.getMonth() + 1).toString().padStart(2, '0')}.${date.getFullYear()}`);
 
         // 2. Pobieranie recenzji z bazy danych
-        const { data: reviewsData, error } = await supabase
+        const [reviewsRes, followersRes, followingRes] = await Promise.all([
+          supabase
           .from("reviews")
           .select("*")
           .eq("user_id", user.id)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false }),
+          supabase
+          .from("follows")
+          .select("follower_id", { count: "exact", head: true })
+          .eq("following_id", user.id),
+          supabase
+          .from("follows")
+          .select("following_id", { count: "exact", head: true })
+          .eq("follower_id", user.id),
+        ]);
 
-        if (!error && reviewsData) {
-          setReviews(reviewsData);
+        if (!reviewsRes.error && reviewsRes.data) {
+          setReviews(reviewsRes.data);
         }
+        setFollowersCount(followersRes.count ?? 0);
+        setFollowingCount(followingRes.count ?? 0);
       }
     }
 
@@ -127,8 +141,8 @@ export default function ProfilePage() {
               {(
                 [
                   { id: "overview", label: "Overview" },
-                  { id: "following", label: "Following" },
-                  { id: "followers", label: "Followers" },
+                  { id: "following", label: `Following (${followingCount})` },
+                  { id: "followers", label: `Followers (${followersCount})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -143,6 +157,10 @@ export default function ProfilePage() {
                   {tab.label}
                 </button>
               ))}
+
+              <Link href="/profile/library" className="pb-2 font-orbitron font-bold text-[13px] md:text-[14px] uppercase transition-colors cursor-pointer whitespace-nowrap border-b-2 focus:outline-none border-transparent text-text/70 hover:text-text">
+                Library
+              </Link>
             </div>
           </div>
         </div>

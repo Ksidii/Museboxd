@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase"; 
 import { User } from "@supabase/supabase-js";
+import { usePathname, useRouter } from "next/navigation";
 
 export default function Navbar() {
   const [user, setUser] = useState<User | null>(null);
@@ -28,10 +29,21 @@ export default function Navbar() {
     };
   }, []);
 
+  const router  = useRouter();
+  const pathname = usePathname();
+
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setIsDropdownOpen(false);
-  };
+  const username = user?.user_metadata?.username;
+  await supabase.auth.signOut();
+
+  if (pathname === "/profile" && username) {
+    router.push(`/profile/${username}`);
+  } else if (pathname.startsWith("/profile") || pathname.startsWith("/settings")) {
+    router.push("/");
+  } else {
+    router.refresh();
+  }
+};
 
   const username = user?.user_metadata?.username || "User";
   const avatarUrl = "/avatar.jpg"; 

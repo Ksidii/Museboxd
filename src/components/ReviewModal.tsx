@@ -161,7 +161,7 @@ export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps)
               <button 
                 type="submit" 
                 disabled={isSubmitting}
-                className="h-12 px-8 bg-brand hover:bg-brand/80 disabled:bg-brand/50 disabled:cursor-not-allowed text-white font-orbitron font-bold text-[16px] transition-all uppercase"
+                className="h-12 px-8 bg-brand hover:text-effect text-white font-orbitron font-bold text-[16px] uppercase rounded-sm border border-effect/40 hover:border-effect transition-all duration-200 cursor-pointer hover:scale-[1.02] active:scale-95"
               >
                 {isSubmitting ? "Saving..." : "Save Review"}
               </button>

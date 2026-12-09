@@ -9,7 +9,7 @@ const formatDuration = (seconds: number) => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
-// Pobieramy detale utworu prosto z API Deezera po jego ID
+//Funkcja odpowiadająca za pobieranie danych utworu z API Deezer
 async function getTrack(id: string) {
   try {
     const res = await fetch(`https://api.deezer.com/track/${id}`, {
@@ -26,13 +26,13 @@ async function getTrack(id: string) {
 export default async function SongDetailsPage({
   params,
 }: {
-  // Rozpakowujemy asynchroniczne parametry tak samo jak przy paginacji
+
   params: Promise<{ id: string }>;
 }) {
   const resolvedParams = await params;
   const track = await getTrack(resolvedParams.id);
 
-  // Jeśli ktoś wpisze złe ID w linku
+  // Złe ID lub brak utworu w bazie
   if (!track || track.error) {
     return (
       <div className="w-full min-h-screen flex items-center justify-center font-orbit text-text">
@@ -69,7 +69,7 @@ export default async function SongDetailsPage({
             <h1 className="font-orbitron font-bold text-[36px] md:text-[48px] text-text mb-2 leading-tight">
               {track.title}
             </h1>
-            <h2 className="font-orbitron text-[24px] text-brand mb-8">
+            <h2 className="font-orbitron text-[24px] text-effect mb-8">
               {track.artist.name}
             </h2>
             
@@ -82,7 +82,7 @@ export default async function SongDetailsPage({
             {/* Dolny panel z akcjami */}
             <div className="flex flex-col sm:flex-row items-center gap-6 mt-auto w-full border-t border-effect/20 pt-6">
               
-              {/* Nasz przycisk z okienkiem recenzji */}
+              {/* Przycisk z okienkiem recenzji */}
               <RateAction 
                 item={{
                   id: track.id,
@@ -94,7 +94,7 @@ export default async function SongDetailsPage({
                 }} 
               />
               
-              {/* Natywny odtwarzacz audio (jeśli Deezer udostępnia demo) */}
+              {/* Natywny odtwarzacz audio*/}
               {track.preview && (
                 <div className="w-full max-w-sm grow">
                   <audio controls className="w-full h-12">

@@ -181,22 +181,23 @@ export default function PublicProfilePage() {
       <div className="w-full max-w-360 flex flex-col items-center">
         <div className="w-full h-40 md:h-64 relative overflow-hidden">
           <Image src="/hero-image.jpg" alt="Profile Banner" fill className="object-cover" />
-          <div className="absolute inset-0 bg-brand/30"></div>
+          <div className="absolute inset-0 bg-linear-to-t from-brand/80 via-brand/30 to-transparent" />
         </div>
 
-        <div className="w-full max-w-266.25 flex flex-wrap items-end justify-between gap-4 px-4 md:px-0 -mt-12 md:-mt-16 relative z-10 mb-12">
-          <div className="flex items-end">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-brand overflow-hidden relative bg-brand">
-              <Image src={avatarSrc} alt={profile.username} fill className="object-cover" />
+        <div className="w-full max-w-266.25 flex items-start px-4 md:px-0 -mt-16 md:-mt-20 relative z-10 mb-10">
+            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-brand overflow-hidden relative bg-brand shrink-0">
+              <Image src={profile.avatar_url || "/avatar.jpg"} alt={profile.username} fill className="object-cover" />
             </div>
-            <div className="ml-5 pb-2">
-              <h1 className="font-orbitron font-bold text-[24px] md:text-[32px] text-text leading-none">
+
+            <div className="ml-5 flex flex-col grow min-w-0">
+              <div className="h-16 md:h-20 flex items-end justify-between gap-4 pb-2">
+                <div className="min-w-0">
+              <h1 className="font-orbitron font-bold text-[24px] md:text-[32px] text-text leading-none truncate">
                 {profile.username}
               </h1>
-              <p className="font-orbit text-[12px] md:text-[14px] text-text/70 mt-1">
+              <p className="font-orbit text-[12px] md:text-[14px] text-text/80 mt-1">
                 Joined: {joinDate} · {followersCount} Followers · {followingCount} Following
               </p>
-            </div>
           </div>
 
           {currentUserId && !isOwnProfile && (
@@ -214,6 +215,8 @@ export default function PublicProfilePage() {
           )}
         </div>
       </div>
+    </div>
+  </div>
 
       <div className="w-full max-w-266.25 flex flex-col gap-12 px-4 md:px-0">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
