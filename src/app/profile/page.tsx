@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import StarRating from "@/components/StarRating";
 import Contacts from "@/components/Contacts";
+import ProfileComments from "@/components/ProfileComments";
 
 // Interfejs recenzji z bazy danych
 interface Review {
@@ -171,6 +172,7 @@ export default function ProfilePage() {
         {activeTab === "overview" ? (
           <>
         {/* RECENTLY RATED SONGS & ALBUMS */}
+        <div className="flex flex-col w-full">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           
           {/* Songs Column */}
@@ -224,9 +226,7 @@ export default function ProfilePage() {
                 <p className="font-orbit text-[12px] text-text/50">No songs rated yet.</p>
               )}
             </div>
-            <Link href="/profile/library?tab=reviews" className="font-orbit text-[12px] text-text/70 underline underline-offset-2 hover:text-effect transition-colors mt-3 text-center">
-              See all reviews...
-            </Link>
+            
           </div>
 
           {/* Albums Column */}
@@ -279,6 +279,10 @@ export default function ProfilePage() {
             </div>
           </div>
 
+        </div>
+        <Link href="/profile/library?tab=reviews" className="font-orbit text-[12px] text-text/70 underline underline-offset-2 hover:text-effect transition-colors mt-3 text-center">
+              See all reviews...
+            </Link>
         </div>
 
         {/* TOP ALBUMS */}
@@ -403,6 +407,7 @@ export default function ProfilePage() {
             More tracks...
           </Link>
         </div>
+        {userId && <ProfileComments profileId={userId} />}
           </>
         ) : (
           userId && <Contacts userId={userId} activeTab={activeTab} />

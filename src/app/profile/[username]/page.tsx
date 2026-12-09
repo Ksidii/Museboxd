@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import StarRating from "@/components/StarRating";
+import ProfileComments from "@/components/ProfileComments";
 
 interface PublicProfile {
   id: string;
@@ -427,6 +428,7 @@ export default function PublicProfilePage() {
             <p className="font-orbit text-[12px] text-text/50">No rated tracks yet.</p>
           )}
         </div>
+        <ProfileComments profileId={profile.id} />
       </div>
     </div>
   );
