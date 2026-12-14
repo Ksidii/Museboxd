@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 
@@ -17,9 +17,10 @@ interface ReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   item: ReviewItem;
+  onReviewSaved?: (rating: number) => void;
 }
 
-export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps) {
+export default function ReviewModal({ isOpen, onClose, item, onReviewSaved }: ReviewModalProps) {
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
@@ -27,6 +28,44 @@ export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [checkingReview, setCheckingReview] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+    async function checkExistingReview() {
+      setCheckingReview(true);
+      setAlreadyReviewed(false);
+      setError(null);
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || cancelled) {
+        setCheckingReview(false);
+        return;
+      }
+
+      const { data } = await supabase
+      .from("reviews")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("item_id", item.id.toString())
+      .eq("item_type", item.type)
+      .maybeSingle();
+
+    if (!cancelled) {
+      setAlreadyReviewed(Boolean(data));
+      setCheckingReview(false);
+    }
+  }
+  
+  checkExistingReview();
+  return () => {
+    cancelled = true;
+  };
+}, [isOpen, item.id, item.type]);
 
   if (!isOpen) return null;
 
@@ -67,6 +106,7 @@ export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps)
       setError("Something went wrong. Try again.");
     } else {
       setSuccess(true);
+      onReviewSaved?.(rating);
       setTimeout(() => {
         setSuccess(false);
         setRating(0);
@@ -107,9 +147,21 @@ export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps)
           </div>
         </div>
 
-        {success ? (
+        {checkingReview ? (
           <div className="py-10 text-center">
-            <h3 className="font-orbitron text-brand text-[20px] mb-2">Review Logged!</h3>
+            <p className="font-orbit text-text/70">Checking...</p>
+          </div>
+      ) : alreadyReviewed ? (
+        <div className="py-10 text-center flex flex-col items-center gap-3">
+          <h3 className="font-orbitron text-effect text-[20px]">Already Reviewed</h3>
+          <p className="font-orbit text-text/80 text-[14px]">
+            You have already rated this {item.type}. You can view your review in your Library.
+          </p>
+        </div>
+
+        ) : success ? (
+          <div className="py-10 text-center">
+            <h3 className="font-orbitron text-effect text-[20px] mb-2">Review Logged!</h3>
             <p className="font-orbit text-text/80">Your rating has been saved to your profile.</p>
           </div>
         ) : (
@@ -148,6 +200,7 @@ export default function ReviewModal({ isOpen, onClose, item }: ReviewModalProps)
               </label>
               <textarea 
                 rows={4}
+                maxLength={500}
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 placeholder="Write your thoughts here..."
