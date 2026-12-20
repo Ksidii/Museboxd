@@ -165,10 +165,15 @@ export default function NetworkPage() {
       return;
     }
 
+    const reviewedArtists = Array.from(
+      new Set(reviewsList.map((review) => review.item_artist))
+    ).join(",");
     const reviewedIds = reviewsList.map((review) => review.item_id).join(",");
     const params = new URLSearchParams({
+      userId: currentUserId,
       artists: topArtists.join(","),
       exclude: reviewedIds,
+      excludeArtists: reviewedArtists,
     });
 
     const response = await fetch(`/api/recommendations?${params.toString()}`);
