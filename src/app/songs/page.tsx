@@ -20,10 +20,9 @@ const formatDuration = (seconds: number) => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
-// Zmodyfikowana funkcja, która przyjmuje numer strony i zwraca również całkowitą liczbę wyników
 async function getSongs(query: string, page: number) {
   const limit = 10;
-  const index = (page - 1) * limit; // Obliczanie offsetu dla API
+  const index = (page - 1) * limit; 
 
   try {
     const endpoint = query 
@@ -37,7 +36,6 @@ async function getSongs(query: string, page: number) {
     
     return {
       tracks: data.data || [],
-      // POPRAWKA: Dla wyszukiwania bierzemy prawdziwy total, dla domyślnych chartów wymuszamy 50
       total: query ? (data.total || 0) : 50 
     };
   } catch (error) {
@@ -49,14 +47,11 @@ async function getSongs(query: string, page: number) {
 export default async function SongsPage({
   searchParams,
 }: {
-  // Aktualizacja typowania na Promise
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  // 1. Odczekujemy na załadowanie parametrów z adresu URL
   const params = await searchParams;
   
   const query = params.q || "";
-  // 2. Odczytujemy prawdziwy numer strony (teraz poprawnie chwyci "2")
   const currentPage = parseInt(params.page || "1", 10);
   
   const { tracks: songs, total } = await getSongs(query, currentPage);
@@ -76,7 +71,6 @@ export default async function SongsPage({
     pages.push(i);
   }
 
-  // ... cała reszta pętli tworzącej linki (createPageUrl) i zwracany HTML (return) zostają bez zmian
 
   // Funkcja budująca linki z zachowaniem wyszukiwanej frazy
   const createPageUrl = (pageNumber: number) => {
@@ -184,7 +178,7 @@ export default async function SongsPage({
               &lt;
             </Link>
             
-            {/* Numery stron (Max 3) */}
+            {/* Numery stron */}
             {pages.map((p) => (
               <Link 
                 key={p}

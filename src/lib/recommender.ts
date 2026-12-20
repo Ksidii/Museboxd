@@ -12,9 +12,7 @@ export interface CollaborativeArtistRec {
 
 export class MusicRecommender {
   private reviews: ReviewRecord[];
-  // userId -> (normalizedArtistName -> wycentrowana średnia ważona w skali -2..+2)
   private userArtistMatrix: Map<string, Map<string, number>> = new Map();
-  // normalizedArtistName -> oryginalna nazwa artysty do zapytań Deezer
   private displayNames: Map<string, string> = new Map();
 
   constructor(reviews: ReviewRecord[]) {
@@ -26,7 +24,7 @@ export class MusicRecommender {
     return name.trim().toLowerCase();
   }
 
-  // Krok 1: Agregacja ocen piosenek (waga 1) i albumów (waga 3) na poziom artysty
+  // Agregacja ocen piosenek
   private buildArtistMatrix() {
     const tempScores = new Map<string, Map<string, { sum: number; weight: number }>>();
 
@@ -61,7 +59,7 @@ export class MusicRecommender {
     }
   }
 
-  // Krok 2: Podobieństwo kosinusowe między dwoma użytkownikami
+  // Podobieństwo kosinusowe między dwoma użytkownikami
   private cosineSimilarity(userA: string, userB: string): number {
     const mapA = this.userArtistMatrix.get(userA);
     const mapB = this.userArtistMatrix.get(userB);
@@ -86,7 +84,7 @@ export class MusicRecommender {
     return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
   }
 
-  // Krok 3: Generowanie rekomendacji Collaborative Filtering
+  // Generowanie rekomendacji
   public recommend(targetUserId: string, limit = 6, minReviewsForCF = 3): CollaborativeArtistRec[] {
     const targetReviewCount = this.reviews.filter((r) => r.user_id === targetUserId).length;
     if (targetReviewCount < minReviewsForCF) {
@@ -105,7 +103,6 @@ export class MusicRecommender {
       if (similarity <= 0.1) continue;
 
       for (const [artistKey, rating] of otherRatings.entries()) {
-        // Polecamy tylko artystów nieocenionych przez użytkownika, z pozytywną oceną (> 3)
         if (!targetRatings.has(artistKey) && rating > 0) {
           const current = candidateScores.get(artistKey) ?? { weightedSum: 0, similaritySum: 0 };
           candidateScores.set(artistKey, {

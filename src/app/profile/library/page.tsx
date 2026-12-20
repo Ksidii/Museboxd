@@ -120,7 +120,6 @@ function ProfileLibraryContent() {
           </h1>
         </div>
 
-        {/* === 4 ZAKŁADKI OBOK SIEBIE === */}
         <div className="flex border-b border-text/30 gap-6 md:gap-10 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;

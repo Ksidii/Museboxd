@@ -9,7 +9,7 @@ const formatDuration = (seconds: number) => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
-//Funkcja odpowiadająca za pobieranie danych utworu z API Deezer
+//Pobieranie danych utworu z API Deezer
 async function getTrack(id: string) {
   try {
     const res = await fetch(`https://api.deezer.com/track/${id}`, {

@@ -12,14 +12,12 @@ export default function Navbar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => {
-    // Sprawdzanie sesji przy załadowaniu
     const fetchSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user || null);
     };
     fetchSession();
 
-    // Nasłuchiwanie zmian logowania
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null);
     });
@@ -72,7 +70,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Zalogowany / Niezalogowany) */}
+          {/* Zalogowany / Niezalogowany */}
           <div className="flex items-center">
             {user ? (
               <div className="relative">
@@ -147,7 +145,7 @@ export default function Navbar() {
 
         </div>
 
-        {/* === DOLNY RZĄD: Linki nawigacyjne === */}
+        {/* === Dolny rząd === */}
         <nav className="flex justify-center gap-37.5 text-[20px] font-normal tracking-wide uppercase">
           <Link href="/news" className="hover:text-effect transition-colors">NEWS</Link>
           <Link href="/songs" className="hover:text-effect transition-colors">SONGS</Link>

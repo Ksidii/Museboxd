@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-// Importujemy router z nawigacji Next.js do automatycznego przenoszenia stron
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -20,7 +19,6 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    // Zamiast signUp, używamy funkcji signInWithPassword
     const { error } = await supabase.auth.signInWithPassword({
       email: email,
       password: password,
@@ -30,7 +28,6 @@ export default function LoginPage() {
       setError(error.message);
       setLoading(false);
     } else {
-      // Jeśli logowanie się powiodło, odświeżamy sesję i przenosimy na stronę główną
       router.push("/");
       router.refresh();
     }
@@ -82,7 +79,7 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* Wyświetlanie błędów (np. złe hasło) */}
+          {/* Wyświetlanie błędów */}
           {error && (
             <p className="text-red-500 font-orbit text-[14px] text-center">
               {error}

@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import StarRating from "@/components/StarRating";
 import HomeHero from "@/components/HomeHero";
 
-export const revalidate = 300; // 5 minutes 
+export const revalidate = 300;
 
 interface DeezerChartAlbum {
   id: number;
@@ -101,7 +101,7 @@ export default async function Home() {
       {/* --- SEKCJA 1: START --- */}
       <HomeHero />
 
-      {/* --- SEKCJA 2: WITH MUSEBOXD YOU CAN --- */}
+      {/* --- SEKCJA 2: WITH MUSEBOXD --- */}
       <section className="flex flex-col w-full max-w-266.25">
         <div className="w-full mb-6">
           <h2 className="font-orbitron font-bold text-[20px] text-text uppercase mb-1">

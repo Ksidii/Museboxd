@@ -15,9 +15,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pl">
-      {/* min-h-screen = strona zajmuje minimum 100% wysokości ekranu
-        flex flex-col = Auto Layout w pionie 
-      */}
       <body className={`${orbitron.variable} ${orbit.variable} antialiased min-h-screen flex flex-col bg-brand text-text`}>
         <Navbar />
 

@@ -173,7 +173,7 @@ export default async function ArtistDetailsPage({
           </div>
         )}
 
-        {/* === DYSKOGRAFIA (ALBUMY) === */}
+        {/* === ALBUMY === */}
         {albums.length > 0 && (
           <div className="flex flex-col w-full">
             <h2 className="font-orbitron font-bold text-[20px] text-text uppercase mb-2">

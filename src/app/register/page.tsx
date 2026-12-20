@@ -5,29 +5,25 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase"; 
 
 export default function RegisterPage() {
-  // Stany zapamiętujące wpisywane dane
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   
-  // Stany do obsługi ładowania, błędów i sukcesu
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Funkcja wywoływana po kliknięciu przycisku "Sign Up"
   const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault(); // Zapobiega odświeżeniu strony
+    e.preventDefault(); 
     setLoading(true);
     setError(null);
 
-    // Wywołanie rejestracji w Supabase
     const { error } = await supabase.auth.signUp({
       email: email,
       password: password,
       options: {
         data: {
-          username: username, // Zapisujemy nazwę użytkownika w dodatkowych danych
+          username: username, 
         }
       }
     });
@@ -46,7 +42,6 @@ export default function RegisterPage() {
       
       <div className="w-full max-w-125 flex flex-col items-center">
         
-        {/* Jeśli rejestracja się udała, pokazujemy TYLKO komunikat sukcesu */}
         {success ? (
           <div className="w-full bg-effect/20 border-2 border-effect text-text p-6 rounded-[15px] text-center mt-10">
             <h2 className="font-orbitron text-[20px] mb-2 text-brand">Success!</h2>
@@ -55,7 +50,7 @@ export default function RegisterPage() {
             </p>
           </div>
         ) : (
-          /* === WIDOK PRZED REJESTRACJĄ: NAGŁÓWEK + FORMULARZ === */
+          /* === WIDOK PRZED REJESTRACJĄ === */
           <>
             <h1 className="font-orbitron font-bold text-[32px] text-text uppercase mb-2 text-center tracking-wide">
               Create Account
@@ -119,7 +114,6 @@ export default function RegisterPage() {
                 </p>
               )}
 
-              {/* Przycisk */}
               <button 
                 type="submit" 
                 disabled={loading}

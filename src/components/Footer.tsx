@@ -4,10 +4,9 @@ export default function Footer() {
   return (
     <footer className="bg-[#022859] text-text font-orbitron py-6 px-4 md:px-18.75 border-t border-effect/30">
       
-      {/* ZMIANA: Zamieniliśmy 'items-end' na 'items-center' */}
       <div className="max-w-360 mx-auto flex flex-col items-center gap-3 text-sm">
         
-        {/* === GÓRNY RZĄD: Sociale === */}
+        {/* === Górny rząd === */}
         <div className="flex items-center gap-4">
           <span className="tracking-wide">Socials:</span>
           
@@ -47,7 +46,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* === DOLNY RZĄD: Prawa autorskie === */}
+        {/* === Dolny rząd === */}
         <div className="tracking-wide text-gray-400">
           &copy; Museboxd Limited. Made by Adrianna Konarska.
         </div>

@@ -1,16 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 
-// Definicja kształtu danych artysty z API Deezera
 interface DeezerArtist {
   id: number;
   name: string;
-  picture_medium: string; // U artystów Deezer używa 'picture', a nie 'cover'
+  picture_medium: string;
   type: string;
-  nb_fan?: number; // Opcjonalna liczba fanów
+  nb_fan?: number;
 }
 
-// Funkcja pobierająca dane z Deezera
 async function getArtists(query: string, page: number) {
   const limit = 10;
   const index = (page - 1) * limit;
@@ -27,7 +25,6 @@ async function getArtists(query: string, page: number) {
     
     return {
       artists: data.data || [],
-      // Dla wyszukiwania bierzemy prawdziwy total, dla domyślnych chartów wymuszamy 50
       total: query ? (data.total || 0) : 50 
     };
   } catch (error) {
@@ -41,18 +38,14 @@ export default async function ArtistsPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  // Rozpakowujemy parametry z URL
   const params = await searchParams;
   const query = params.q || "";
   const currentPage = parseInt(params.page || "1", 10);
   
-  // Pobieramy dane
   const { artists, total } = await getArtists(query, currentPage);
   
-  // Obliczanie całkowitej liczby stron
   const totalPages = Math.ceil(total / 10);
 
-  // === LOGIKA WYŚWIETLANIA MAX 3 STRON ===
   let startPage = Math.max(1, currentPage - 1);
   const endPage = Math.min(totalPages, startPage + 2);
   
@@ -111,7 +104,6 @@ export default async function ArtistsPage({
                   {(currentPage - 1) * 10 + index + 1}
                 </div>
 
-                {/* Awatary artystów (Okrągłe: rounded-full) */}
                 <div className="relative w-12 h-12 border border-brand/30 rounded-full overflow-hidden shrink-0">
                   <Image 
                     src={artist.picture_medium || "/hero-image.jpg"} 
